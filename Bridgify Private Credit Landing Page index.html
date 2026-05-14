@@ -1,0 +1,2249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bridgify — The Infrastructure Layer for Transparent Private Credit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600&family=Crimson+Pro:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f4ede0;
+    --cream-deep: #ece3d2;
+    --cream-shadow: #e2d8c4;
+    --navy: #15233d;
+    --navy-soft: #2a3a58;
+    --navy-fade: #4a5a78;
+    --ink: #1a1a1a;
+    --rule: rgba(21, 35, 61, 0.16);
+    --rule-strong: rgba(21, 35, 61, 0.32);
+    --gold: #b08846;
+    --gold-soft: #c8a169;
+    --paper-dark: #131e33;
+
+    --serif: 'Cormorant Garamond', 'Adobe Caslon', Georgia, serif;
+    --body: 'Crimson Pro', 'Adobe Caslon', Georgia, serif;
+    --mono: 'JetBrains Mono', 'Courier New', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: var(--body);
+    font-size: 17px;
+    line-height: 1.6;
+    font-weight: 400;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(at 20% 10%, rgba(176, 136, 70, 0.04) 0%, transparent 50%),
+      radial-gradient(at 80% 90%, rgba(21, 35, 61, 0.03) 0%, transparent 50%);
+  }
+
+  /* Paper grain overlay */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+    opacity: 0.35;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.35 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* ---------- Reusable type ---------- */
+  .label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 500;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--navy);
+  }
+
+  .label-soft {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: var(--navy-fade);
+  }
+
+  .rule-h {
+    height: 1px;
+    background: var(--rule-strong);
+    border: 0;
+  }
+
+  .roman {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--navy);
+    font-size: 18px;
+    letter-spacing: 0.04em;
+  }
+
+  em, .italic { font-style: italic; }
+
+  /* ---------- Layout ---------- */
+  .page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 56px;
+  }
+
+  /* ---------- Header bar ---------- */
+  .topbar {
+    padding: 28px 0 18px;
+    border-bottom: 1px solid var(--navy);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-mark {
+    width: 28px;
+    height: 28px;
+    position: relative;
+  }
+
+  .brand-name {
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 500;
+    color: var(--navy);
+    letter-spacing: 0.01em;
+  }
+
+  .brand-name em {
+    font-weight: 400;
+    color: var(--navy-fade);
+    font-size: 17px;
+    margin-left: 4px;
+  }
+
+  .topbar-meta {
+    text-align: right;
+    line-height: 1.4;
+  }
+
+  .topbar-meta .label {
+    display: block;
+  }
+
+  /* ---------- Section base ---------- */
+  section {
+    padding: 100px 0 80px;
+    position: relative;
+  }
+
+  /* Chapter I gets dedicated breathing room — most data-dense section */
+  .chapter-scale {
+    padding-top: 140px;
+    padding-bottom: 140px;
+  }
+
+  .section-marker {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 40px;
+  }
+
+  .section-marker .dash {
+    width: 28px;
+    height: 1px;
+    background: var(--navy);
+  }
+
+  /* ---------- Chapter break (with anchor word) ---------- */
+  .chapter-break {
+    margin-bottom: 36px;
+  }
+
+  .chapter-break .meta {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .chapter-break .meta .dash {
+    width: 28px;
+    height: 1px;
+    background: var(--navy);
+  }
+
+  .chapter-break .anchor {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: clamp(64px, 8vw, 108px);
+    color: var(--navy);
+    line-height: 0.92;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+
+  .newsroom .chapter-break .meta .dash,
+  .closing .chapter-break .meta .dash { background: var(--gold-soft); }
+  .newsroom .chapter-break .anchor,
+  .closing .chapter-break .anchor { color: var(--cream); }
+
+  /* ---------- Hero attribution (Bridgify brand marker) ---------- */
+  .hero-system {
+    margin-top: 56px;
+    border-top: 1px solid var(--rule-strong);
+    padding-top: 24px;
+  }
+
+  .hero-attribution {
+    margin-bottom: 8px;
+    display: block;
+  }
+
+  .hero-attribution .label {
+    font-family: var(--serif);
+    font-size: 30px;
+    font-weight: 500;
+    font-style: italic;
+    letter-spacing: 0.005em;
+    text-transform: none;
+    color: var(--navy);
+    padding-top: 0;
+    white-space: nowrap;
+    display: inline-block;
+  }
+
+  .hero-attribution p {
+    display: none;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero {
+    padding: 130px 0 110px;
+    position: relative;
+  }
+
+  .hero-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 60px;
+  }
+
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    color: var(--navy);
+    font-size: clamp(48px, 6.4vw, 92px);
+    line-height: 1.02;
+    letter-spacing: -0.012em;
+    max-width: 1050px;
+  }
+
+  .hero h1 .it {
+    font-style: italic;
+    font-weight: 400;
+    display: block;
+    color: var(--navy);
+  }
+
+  .hero-sub {
+    margin-top: 56px;
+    max-width: 560px;
+    font-family: var(--body);
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--navy-soft);
+    font-weight: 400;
+  }
+
+  .hero-foot {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+    padding-top: 0;
+  }
+
+  .hero-foot > div {
+    padding-right: 32px;
+  }
+
+  .hero-foot > div + div {
+    border-left: 1px solid var(--rule);
+    padding-left: 32px;
+  }
+
+  .hero-foot .label-soft { margin-bottom: 8px; display: block; }
+
+  .hero-foot .value {
+    font-family: var(--serif);
+    font-size: 22px;
+    color: var(--navy);
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  .hero-foot .value em { font-style: italic; font-weight: 400; }
+
+  /* ---------- Article structure: I, II, III rows ---------- */
+  .row {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    gap: 36px;
+    align-items: start;
+    padding: 28px 0;
+  }
+
+  .row-roman {
+    text-align: right;
+    padding-right: 16px;
+    border-right: 1px solid var(--rule-strong);
+    padding-top: 4px;
+    padding-bottom: 4px;
+  }
+
+  .row-roman .num {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 30px;
+    color: var(--navy);
+    line-height: 1;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .row-body p {
+    font-family: var(--body);
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--ink);
+    max-width: 720px;
+  }
+
+  .row-body p + p { margin-top: 14px; }
+
+  .row-body strong {
+    font-weight: 600;
+    color: var(--navy);
+  }
+
+  .row-body em {
+    font-style: italic;
+    color: var(--navy);
+  }
+
+  /* ---------- Section headline ---------- */
+  .sec-h {
+    font-family: var(--serif);
+    font-weight: 400;
+    color: var(--navy);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    margin-bottom: 24px;
+  }
+
+  .sec-h.size-xl { font-size: clamp(40px, 5vw, 72px); max-width: 980px; }
+  .sec-h.size-lg { font-size: clamp(36px, 4.2vw, 60px); max-width: 920px; }
+  .sec-h.size-md { font-size: clamp(30px, 3.5vw, 48px); max-width: 820px; }
+
+  .sec-h .it { font-style: italic; display: block; }
+
+  .sec-deck {
+    font-family: var(--body);
+    font-size: 19px;
+    color: var(--navy-soft);
+    max-width: 640px;
+    line-height: 1.55;
+    margin-bottom: 40px;
+  }
+
+  /* ---------- Chapter anchor word ---------- */
+  .ch-anchor {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-style: italic;
+    font-size: clamp(36px, 4.2vw, 56px);
+    color: var(--navy);
+    letter-spacing: -0.01em;
+    display: inline-block;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--rule-strong);
+    margin: -8px 0 36px;
+    line-height: 1;
+  }
+
+  .newsroom .ch-anchor {
+    color: var(--cream);
+    border-bottom-color: rgba(244, 237, 224, 0.28);
+  }
+
+  /* ---------- Hero bridge line ---------- */
+  .hero-bridge {
+    margin-top: 28px;
+    max-width: 560px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 500;
+    font-size: 22px;
+    color: var(--navy);
+    line-height: 1.4;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+  }
+
+  /* ---------- Chapter III: thesis cards ---------- */
+  .thesis-grid {
+    margin-top: 40px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+
+  .thesis {
+    padding: 0 36px;
+    border-right: 1px solid var(--rule-strong);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .thesis:first-child { padding-left: 0; }
+  .thesis:last-child { padding-right: 0; border-right: 0; }
+
+  .thesis .tlabel {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: var(--navy-fade);
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .thesis .tstatement {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-style: italic;
+    font-size: 24px;
+    line-height: 1.22;
+    color: var(--navy);
+    margin: 0 0 18px;
+    letter-spacing: -0.005em;
+  }
+
+  .thesis p {
+    font-family: var(--body);
+    font-size: 15.5px;
+    line-height: 1.55;
+    color: var(--navy-soft);
+    margin-bottom: 0;
+    flex: 1;
+  }
+
+  .thesis .tsource {
+    margin-top: 22px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.18em;
+    color: var(--navy-fade);
+    text-transform: uppercase;
+  }
+
+  /* ---------- Chapter V: capability lists ---------- */
+  .capabilities-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: var(--navy-fade);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .cap-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .cap-item {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .cap-item:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .cap-name {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-style: italic;
+    color: var(--navy);
+    font-size: 17px;
+    line-height: 1.25;
+    margin-bottom: 3px;
+    display: block;
+  }
+
+  .cap-tag {
+    font-family: var(--body);
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--navy-soft);
+  }
+
+  /* ---------- GROWTH CHART ---------- */
+  .growth-wrap {
+    margin-top: 60px;
+    background: var(--cream-deep);
+    border: 1px solid var(--rule-strong);
+    padding: 48px 56px 40px;
+    position: relative;
+  }
+
+  .growth-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .growth-head h3 {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 28px;
+    color: var(--navy);
+    line-height: 1.15;
+  }
+
+  .growth-head h3 em { font-style: italic; }
+
+  .growth-foot {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 32px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .stat {
+    line-height: 1.3;
+  }
+
+  .stat .num {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 500;
+    font-size: 44px;
+    color: var(--navy);
+    display: block;
+    margin: 8px 0 6px;
+    letter-spacing: -0.01em;
+  }
+
+  .stat .desc {
+    font-family: var(--body);
+    font-size: 14px;
+    color: var(--navy-soft);
+    line-height: 1.5;
+  }
+
+  /* ---------- NEWSPAPER COLLAGE ---------- */
+  .newsroom {
+    background: var(--paper-dark);
+    color: var(--cream);
+    padding: 110px 0 120px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .newsroom::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(at 30% 20%, rgba(176, 136, 70, 0.08) 0%, transparent 40%),
+      radial-gradient(at 70% 80%, rgba(176, 136, 70, 0.05) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .newsroom .page { position: relative; z-index: 2; }
+
+  .newsroom .label,
+  .newsroom .label-soft { color: var(--gold-soft); }
+
+  .newsroom .section-marker .dash { background: var(--gold-soft); }
+
+  .newsroom .sec-h { color: var(--cream); }
+  .newsroom .sec-deck { color: rgba(244, 237, 224, 0.7); }
+
+  .collage {
+    margin-top: 64px;
+    position: relative;
+    min-height: 620px;
+  }
+
+  .clip {
+    position: absolute;
+    background: var(--cream);
+    color: var(--ink);
+    padding: 18px 22px 20px;
+    box-shadow:
+      0 18px 36px rgba(0, 0, 0, 0.42),
+      0 6px 12px rgba(0, 0, 0, 0.28);
+    font-family: var(--body);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  .clip::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n2'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.4 0 0 0 0 0.35 0 0 0 0 0.25 0 0 0 0.12 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n2)'/%3E%3C/svg%3E");
+    mix-blend-mode: multiply;
+    pointer-events: none;
+    opacity: 0.6;
+  }
+
+  .clip .src {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--navy);
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--rule-strong);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .clip h4 {
+    font-family: var(--serif);
+    font-weight: 500;
+    color: var(--ink);
+    line-height: 1.12;
+    margin-bottom: 6px;
+  }
+
+  .clip h4 em { font-style: italic; }
+
+  .clip p {
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: rgba(26, 26, 26, 0.78);
+  }
+
+  .clip .source {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 8.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--navy-fade);
+    font-style: normal;
+  }
+
+  /* Editorial inline highlight for risk phrases */
+  .risk-highlight {
+    color: var(--navy);
+    font-weight: 600;
+    font-style: italic;
+    background: linear-gradient(to top, rgba(176, 136, 70, 0.28) 38%, transparent 38%);
+    padding: 0 2px;
+  }
+
+  /* Highlight on dark backgrounds (Track Record card) */
+  .intro-stats .risk-highlight {
+    color: var(--cream);
+    background: linear-gradient(to top, rgba(176, 136, 70, 0.55) 38%, transparent 38%);
+  }
+
+  /* Chapter II — centered maturity thesis bridge */
+  .maturity-thesis {
+    max-width: 900px;
+    margin: 96px auto 72px;
+    text-align: center;
+    font-family: var(--serif);
+    font-size: clamp(30px, 3.5vw, 48px);
+    font-weight: 400;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    color: var(--cream);
+  }
+
+  .maturity-thesis em {
+    font-style: italic;
+    color: var(--gold-soft);
+  }
+
+  /* Individual clip placements */
+  .clip-1 { top: 0; left: 2%; width: 320px; transform: rotate(-3.2deg); z-index: 4; }
+  .clip-1 h4 { font-size: 22px; }
+
+  .clip-2 { top: 30px; left: 32%; width: 280px; transform: rotate(1.6deg); z-index: 3; }
+  .clip-2 h4 { font-size: 19px; }
+
+  .clip-3 { top: 10px; right: 4%; width: 300px; transform: rotate(2.8deg); z-index: 5; }
+  .clip-3 h4 { font-size: 20px; }
+
+  .clip-4 { top: 250px; left: 8%; width: 280px; transform: rotate(2.2deg); z-index: 2; }
+  .clip-4 h4 { font-size: 19px; }
+
+  .clip-5 { top: 270px; left: 38%; width: 320px; transform: rotate(-1.8deg); z-index: 6; }
+  .clip-5 h4 { font-size: 21px; }
+
+  .clip-6 { top: 290px; right: 6%; width: 270px; transform: rotate(-2.6deg); z-index: 3; }
+  .clip-6 h4 { font-size: 18px; }
+
+  /* ---------- PIVOT / OLD VS NEW ---------- */
+  .pivot {
+    margin-top: 56px;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 0;
+    align-items: stretch;
+    border: 1px solid var(--rule-strong);
+    background: var(--cream-deep);
+  }
+
+  .pivot-col {
+    padding: 44px 40px 48px;
+    position: relative;
+  }
+
+  .pivot-divider {
+    width: 1px;
+    background: var(--rule-strong);
+    position: relative;
+  }
+
+  .pivot-divider::after {
+    content: "→";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--cream-deep);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--rule-strong);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--serif);
+    font-style: italic;
+    color: var(--navy);
+    font-size: 18px;
+  }
+
+  .pivot-col .stage {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.28em;
+    color: var(--navy-fade);
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    display: block;
+  }
+
+  .pivot-col h3 {
+    font-family: var(--serif);
+    font-weight: 500;
+    color: var(--navy);
+    font-size: 30px;
+    line-height: 1.15;
+    margin-bottom: 18px;
+  }
+
+  .pivot-col h3 em { font-style: italic; }
+
+  .pivot-col p {
+    font-size: 17px;
+    color: var(--navy-soft);
+    line-height: 1.55;
+  }
+
+  .pivot-col.old h3 { color: var(--navy-fade); }
+  .pivot-col.old p { color: var(--navy-fade); }
+
+  /* ---------- INDUSTRY VOICES STRIP ---------- */
+  .voices {
+    background: var(--cream-shadow);
+    padding: 80px 0;
+    border-top: 1px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  .voices-grid {
+    margin-top: 40px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+
+  .voice {
+    padding: 0 36px;
+    border-right: 1px solid var(--rule-strong);
+  }
+
+  .voice:first-child { padding-left: 0; }
+  .voice:last-child { padding-right: 0; border-right: 0; }
+
+  .voice .vlabel {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.26em;
+    text-transform: uppercase;
+    color: var(--navy-fade);
+    margin-bottom: 14px;
+    display: block;
+  }
+
+  .voice blockquote {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-style: italic;
+    font-size: 22px;
+    line-height: 1.3;
+    color: var(--navy);
+    margin: 0;
+  }
+
+  .voice blockquote::before {
+    content: "“";
+    font-size: 38px;
+    color: var(--gold);
+    line-height: 0;
+    position: relative;
+    top: 12px;
+    margin-right: 4px;
+  }
+
+  .voice .vsrc {
+    margin-top: 16px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.16em;
+    color: var(--navy-fade);
+    text-transform: uppercase;
+  }
+
+  /* ---------- BRIDGIFY INTRO ---------- */
+  .intro {
+    padding: 60px 0 100px;
+  }
+
+  /* ---------- ORIGIN (merged Chapter III) ---------- */
+  .origin {
+    padding: 110px 0 100px;
+    background: var(--cream-shadow);
+    border-top: 1px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  .origin-layout {
+    align-items: center;
+  }
+
+  .origin-copy p + p {
+    margin-top: 36px !important;
+  }
+
+  /* Single-card Origin layout — Track Record carries the section */
+  .origin-single {
+    margin-top: 56px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .origin-single .intro-stats {
+    width: min(860px, 100%);
+    padding: 56px 52px;
+  }
+
+  .origin-single .intro-stats h4 {
+    font-size: 26px;
+    line-height: 1.28;
+    margin: 18px 0 36px;
+    max-width: 720px;
+  }
+
+  /* Chapter III anchor + logo row */
+  .origin-anchor-row {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .chapter-logo {
+    width: 56px;
+    height: 56px;
+    flex: 0 0 auto;
+  }
+
+  .intro-layout {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  .intro-marker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.28em;
+    color: var(--navy-fade);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+
+  .intro-stats {
+    background: var(--navy);
+    color: var(--cream);
+    padding: 44px 40px;
+    position: relative;
+  }
+
+  .intro-stats .label-soft { color: var(--gold-soft); }
+
+  .intro-stats h4 {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 22px;
+    line-height: 1.3;
+    margin: 14px 0 28px;
+    color: var(--cream);
+  }
+
+  .istat {
+    padding: 22px 0;
+    border-top: 1px solid rgba(244, 237, 224, 0.18);
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 28px;
+    align-items: center;
+  }
+
+  .istat:last-child { border-bottom: 1px solid rgba(244, 237, 224, 0.18); }
+
+  .istat .ibig {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 38px;
+    line-height: 1;
+    color: var(--gold-soft);
+    letter-spacing: -0.01em;
+  }
+
+  .istat .ibig em { font-style: italic; }
+
+  .istat .idesc {
+    font-family: var(--body);
+    font-size: 14px;
+    line-height: 1.4;
+    color: rgba(244, 237, 224, 0.78);
+  }
+
+  /* ---------- THREE LAYERS ---------- */
+  .layers {
+    padding: 100px 0;
+  }
+
+  /* ---------- PRODUCT SPREADS (one section per layer) ---------- */
+  .spread {
+    padding: 80px 0;
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .spread.spread-first { border-top: 0; padding-top: 56px; }
+
+  .spread.alt { background: var(--cream-deep); }
+
+  .spread-inner {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  .spread-left .snum {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.26em;
+    color: var(--navy-fade);
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .spread-left .stag {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.32em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 24px;
+    display: block;
+  }
+
+  .spread-left h3 {
+    font-family: var(--serif);
+    font-weight: 500;
+    color: var(--navy);
+    font-size: clamp(36px, 4vw, 52px);
+    line-height: 1.05;
+    margin-bottom: 22px;
+    letter-spacing: -0.01em;
+  }
+
+  .spread-left h3 em { font-style: italic; }
+
+  .spread-left .sdeck {
+    font-family: var(--body);
+    color: var(--navy-soft);
+    font-size: 18px;
+    line-height: 1.55;
+    margin-bottom: 28px;
+  }
+
+  .spread-cta {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--navy);
+    text-decoration: none;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--navy);
+    transition: all 0.25s ease;
+  }
+
+  .spread-cta:hover {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+
+  .spread-features {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--rule-strong);
+  }
+
+  .sfeature {
+    padding: 22px 0;
+    border-bottom: 1px solid var(--rule);
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 24px;
+  }
+
+  .sfeature:last-child { border-bottom: 0; }
+
+  .sfeature .sf-num {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 22px;
+    color: var(--gold);
+    line-height: 1.1;
+  }
+
+  .sfeature .sf-name {
+    font-family: var(--serif);
+    font-weight: 500;
+    color: var(--navy);
+    font-size: 21px;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+
+  .sfeature .sf-name em { font-style: italic; }
+
+  .sfeature .sf-desc {
+    font-family: var(--body);
+    font-size: 15.5px;
+    line-height: 1.5;
+    color: var(--navy-soft);
+  }
+
+  /* ---------- DIFFERENTIATION (Chapter VI) ---------- */
+  .differentiation {
+    padding: 110px 0;
+    background: var(--navy);
+    color: var(--cream);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .differentiation::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(at 80% 20%, rgba(176, 136, 70, 0.08) 0%, transparent 50%),
+      radial-gradient(at 20% 80%, rgba(176, 136, 70, 0.04) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .differentiation .page { position: relative; z-index: 2; }
+
+  .differentiation .label,
+  .differentiation .label-soft { color: var(--gold-soft); }
+  .differentiation .chapter-break .meta .dash { background: var(--gold-soft); }
+  .differentiation .chapter-break .anchor { color: var(--cream); }
+
+  .diff-thesis {
+    margin: 40px 0 64px;
+    max-width: 900px;
+  }
+
+  .diff-thesis h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    color: var(--cream);
+    font-size: clamp(44px, 5.2vw, 76px);
+    line-height: 1.02;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+  }
+
+  .diff-thesis h2 em { font-style: italic; }
+
+  .diff-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: rgba(244, 237, 224, 0.18);
+    border-top: 1px solid rgba(244, 237, 224, 0.18);
+    border-bottom: 1px solid rgba(244, 237, 224, 0.18);
+  }
+
+  .diff-tile {
+    background: var(--navy);
+    padding: 32px 28px;
+  }
+
+  .diff-tile .dlabel {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.26em;
+    color: var(--gold-soft);
+    margin-bottom: 14px;
+    display: block;
+  }
+
+  .diff-tile h4 {
+    font-family: var(--serif);
+    font-weight: 500;
+    color: var(--cream);
+    font-size: 22px;
+    line-height: 1.18;
+    margin-bottom: 12px;
+  }
+
+  .diff-tile h4 em { font-style: italic; }
+
+  .diff-tile p {
+    font-family: var(--body);
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: rgba(244, 237, 224, 0.74);
+  }
+
+  .layers-grid {
+    margin-top: 64px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--navy);
+    border-bottom: 1px solid var(--navy);
+  }
+
+  .layer {
+    padding: 36px 32px 40px;
+    border-right: 1px solid var(--rule-strong);
+    position: relative;
+  }
+
+  .layer:last-child { border-right: 0; }
+
+  .layer .lnum {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.24em;
+    color: var(--navy-fade);
+    margin-bottom: 6px;
+  }
+
+  .layer .ltag {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.32em;
+    color: var(--gold);
+    text-transform: uppercase;
+    position: absolute;
+    top: 36px;
+    right: 32px;
+  }
+
+  .layer h3 {
+    font-family: var(--serif);
+    font-weight: 500;
+    color: var(--navy);
+    font-size: 30px;
+    line-height: 1.1;
+    margin-bottom: 18px;
+  }
+
+  .layer h3 em { font-style: italic; }
+
+  .layer > p {
+    font-family: var(--body);
+    color: var(--navy-soft);
+    font-size: 16px;
+    line-height: 1.5;
+    margin-bottom: 28px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .feature {
+    padding: 18px 0;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .feature:last-child { border-bottom: 0; }
+
+  .feature .fname {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-style: italic;
+    color: var(--navy);
+    font-size: 18px;
+    margin-bottom: 4px;
+  }
+
+  .feature .fdesc {
+    font-family: var(--body);
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--navy-soft);
+  }
+
+  /* ---------- BUILT FOR (audience) ---------- */
+  .audience {
+    background: var(--cream-deep);
+    padding: 70px 0;
+    border-top: 1px solid var(--rule-strong);
+    border-bottom: 1px solid var(--rule-strong);
+  }
+
+  .audience-grid {
+    margin-top: 36px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 1px;
+    background: var(--rule-strong);
+  }
+
+  .aud-tile {
+    background: var(--cream-deep);
+    padding: 28px 22px;
+  }
+
+  .aud-tile .alabel {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    color: var(--navy-fade);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .aud-tile h5 {
+    font-family: var(--serif);
+    font-weight: 500;
+    color: var(--navy);
+    font-size: 19px;
+    line-height: 1.2;
+  }
+
+  .aud-tile h5 em { font-style: italic; }
+
+  /* ---------- CLOSING / CTA ---------- */
+  .closing {
+    background: var(--navy);
+    color: var(--cream);
+    padding: 130px 0 100px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .closing::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+      radial-gradient(at 30% 20%, rgba(176, 136, 70, 0.1) 0%, transparent 50%),
+      radial-gradient(at 70% 80%, rgba(176, 136, 70, 0.06) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  .closing .page { position: relative; z-index: 2; }
+
+  .closing .label,
+  .closing .label-soft { color: var(--gold-soft); }
+  .closing .section-marker .dash { background: var(--gold-soft); }
+
+  .closing h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    color: var(--cream);
+    font-size: clamp(44px, 5.4vw, 78px);
+    line-height: 1.02;
+    letter-spacing: -0.012em;
+    white-space: nowrap;
+    max-width: none;
+  }
+
+  .closing h2 .it {
+    font-style: italic;
+    display: block;
+  }
+
+  .closing h2 .inline-it {
+    display: inline !important;
+  }
+
+  .closing-statements {
+    margin-top: 72px;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 32px;
+    padding-top: 36px;
+    border-top: 1px solid rgba(244, 237, 224, 0.22);
+  }
+
+  .cstate .label-soft { display: block; margin-bottom: 10px; }
+
+  .cstate p {
+    font-family: var(--serif);
+    font-weight: 500;
+    font-style: italic;
+    font-size: 19px;
+    line-height: 1.25;
+    color: var(--cream);
+  }
+
+  .cta-final {
+    margin-top: 84px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 40px;
+    padding-top: 40px;
+    border-top: 1px solid rgba(244, 237, 224, 0.22);
+  }
+
+  .cta-final .lead {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 400;
+    font-size: 22px;
+    line-height: 1.4;
+    color: var(--cream);
+    max-width: 540px;
+  }
+
+  .cta-final .lead em {
+    font-style: normal;
+    color: var(--gold-soft);
+  }
+
+  .cta-btn {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.28em;
+    color: var(--navy);
+    background: var(--cream);
+    padding: 18px 32px;
+    text-transform: uppercase;
+    text-decoration: none;
+    border: 1px solid var(--cream);
+    transition: all 0.3s ease;
+    white-space: nowrap;
+  }
+
+  .cta-btn:hover {
+    background: var(--gold-soft);
+    border-color: var(--gold-soft);
+    color: var(--navy);
+  }
+
+  /* ---------- Footer ---------- */
+  .source-notes {
+    background: var(--cream-shadow);
+    border-top: 1px solid var(--rule-strong);
+    padding: 48px 0 44px;
+    color: var(--navy-soft);
+  }
+
+  .source-notes .label {
+    color: var(--navy-fade);
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  .source-notes h6 {
+    font-family: var(--serif);
+    font-weight: 500;
+    color: var(--navy);
+    font-size: 22px;
+    line-height: 1.2;
+    margin-bottom: 24px;
+  }
+
+  .source-notes h6 em { font-style: italic; }
+
+  .source-notes-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+  }
+
+  .source-notes-grid .col .clabel {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--navy);
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .source-notes-grid .col p {
+    font-family: var(--body);
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--navy-soft);
+  }
+
+  .source-notes .disclaimer {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    color: var(--navy-fade);
+    line-height: 1.6;
+    text-transform: uppercase;
+  }
+
+  .footer {
+    background: var(--paper-dark);
+    color: rgba(244, 237, 224, 0.7);
+    padding: 40px 0 36px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .footer-inner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .footer .brand-name {
+    color: var(--cream);
+    font-family: var(--serif);
+    font-size: 18px;
+    letter-spacing: 0.01em;
+    text-transform: none;
+  }
+
+  .footer .brand-name em {
+    color: rgba(244, 237, 224, 0.55);
+    margin-left: 4px;
+  }
+
+  /* ---------- Animations ---------- */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    animation: fadeUp 0.9s ease-out both;
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 920px) {
+    .page { padding: 0 28px; }
+    .chapter-break .anchor { font-size: clamp(56px, 16vw, 84px); }
+    .chapter-logo { width: 40px; height: 40px; }
+    .hero-foot { grid-template-columns: 1fr; gap: 24px; }
+    .hero-foot > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--rule); padding-top: 24px; }
+    .pivot { grid-template-columns: 1fr; }
+    .pivot-divider { width: 100%; height: 1px; }
+    .pivot-divider::after { transform: translate(-50%, -50%) rotate(90deg); }
+    .voices-grid { grid-template-columns: 1fr; gap: 36px; }
+    .voice { padding: 0 0 36px; border-right: 0; border-bottom: 1px solid var(--rule-strong); }
+    .voice:last-child { border-bottom: 0; padding-bottom: 0; }
+    .thesis-grid { grid-template-columns: 1fr; gap: 36px; }
+    .thesis { padding: 0 0 36px; border-right: 0; border-bottom: 1px solid var(--rule-strong); }
+    .thesis:last-child { border-bottom: 0; padding-bottom: 0; }
+    .intro-layout { grid-template-columns: 1fr; gap: 48px; }
+    .layers-grid { grid-template-columns: 1fr; }
+    .layer { border-right: 0; border-bottom: 1px solid var(--rule-strong); }
+    .layer:last-child { border-bottom: 0; }
+    .audience-grid { grid-template-columns: 1fr 1fr; }
+    .closing-statements { grid-template-columns: 1fr 1fr; }
+    .cta-final { flex-direction: column; align-items: flex-start; }
+    .growth-foot { grid-template-columns: 1fr; gap: 20px; }
+    .collage { min-height: 1200px; }
+    .clip { position: relative !important; width: 100% !important; top: auto !important; left: auto !important; right: auto !important; transform: none !important; margin-bottom: 24px; }
+    .source-notes-grid { grid-template-columns: 1fr; gap: 32px; }
+    .spread-inner { grid-template-columns: 1fr; gap: 36px; }
+    .diff-grid { grid-template-columns: 1fr; }
+    .diff-thesis h2 { white-space: normal; }
+    .closing h2 { white-space: normal; }
+    .origin-single .intro-stats { padding: 36px 28px; }
+    .origin-single .intro-stats h4 { font-size: 21px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ -->
+<!--                    TOP BAR / BRAND                           -->
+<!-- ============================================================ -->
+<header class="page topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="blGradHeader" x1="6.12756" y1="26.9655" x2="28.4932" y2="2.65555" gradientUnits="userSpaceOnUse">
+          <stop offset="0.2453" stop-color="#FF5100"/>
+          <stop offset="1" stop-color="#FF5100" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="M2.33487 17.8572C8.98779 16.3677 11.3585 7.93188 18.0016 7.93188C24.6415 7.93188 27.0122 16.3677 33.6651 17.8572C34.4402 18.0273 35.2119 18.0979 35.9805 18.1236C35.9837 17.9952 36 17.8732 36 17.7448C36 7.94472 27.9403 0 18.0016 0C8.05645 0 0 7.94472 0 17.7448C0 17.8732 0.0162839 17.9952 0.0195404 18.1236C0.791318 18.1011 1.5631 18.0305 2.33487 17.8572Z" fill="#FFB71B"/>
+      <path d="M30.5125 21.982C27.7185 20.2069 26.1912 17.427 24.3773 14.9617C22.8989 12.9587 21.2316 9.47266 18.0012 9.47266C14.7676 9.47266 13.1003 12.9587 11.6218 14.9617C9.80801 17.427 8.28074 20.2069 5.48345 21.982C4.07666 22.8744 2.53311 23.4489 0.9114 23.8181C3.28209 30.8897 10.0294 36 17.998 36C25.9665 36 32.7138 30.8897 35.0813 23.8181C33.4661 23.4489 31.9193 22.8744 30.5125 21.982Z" fill="#214DE8"/>
+      <path d="M2.33487 17.8572C8.98779 16.3677 11.3585 7.93188 18.0016 7.93188C24.6415 7.93188 27.0122 16.3677 33.6651 17.8572C34.4402 18.0273 35.2119 18.0979 35.9805 18.1236C35.9837 17.9952 36 17.8732 36 17.7448C36 7.94472 27.9403 0 18.0016 0C8.05645 0 0 7.94472 0 17.7448C0 17.8732 0.0162839 17.9952 0.0195404 18.1236C0.791318 18.1011 1.5631 18.0305 2.33487 17.8572Z" fill="url(#blGradHeader)"/>
+      <path d="M31 3.01267V3.00181C31 1.91584 31.8852 1 33 1C34.1257 1 35 1.90136 35 2.98733V3.00181C35 4.08778 34.1148 5 33 5C31.8743 5 31 4.09502 31 3.01267ZM34.7741 3.00181V2.98733C34.7741 2.01719 34.0164 1.22081 33.0036 1.22081C32.0018 1.22081 31.2332 2.03167 31.2332 3.00181V3.01267C31.2332 3.98643 31.9909 4.78281 33.0036 4.78281C34.0055 4.77919 34.7741 3.97195 34.7741 3.00181ZM32.2204 1.94842H33.1384C33.5902 1.94842 33.9217 2.16561 33.9217 2.58914C33.9217 2.91855 33.725 3.12489 33.4517 3.20452L33.9909 3.97195H33.5209L33.0364 3.2733H32.6102V3.97195H32.2204V1.94842ZM33.1056 2.95475C33.3679 2.95475 33.5209 2.81719 33.5209 2.62534C33.5209 2.40814 33.3716 2.29231 33.1056 2.29231H32.6102V2.95475H33.1056Z" fill="#214DE8"/>
+    </svg>
+    <span class="brand-name">Bridgify <em>— by Bridge Legal</em></span>
+  </div>
+  <div class="topbar-meta">
+    <span class="label">§ The Landing</span>
+    <span class="label-soft" style="margin-top: 4px;">Private Credit Infrastructure</span>
+  </div>
+</header>
+
+<!-- ============================================================ -->
+<!--                          HERO                                 -->
+<!-- ============================================================ -->
+<section class="hero page">
+  <h1 class="reveal" style="animation-delay: 0.1s">
+    Private Credit Needs
+    <span class="it">Infrastructure and Transparency.</span>
+  </h1>
+
+  <p class="hero-sub reveal" style="animation-delay: 0.3s">
+    A decade of historic growth built an asset class. The next decade will be
+    defined by the operating layer beneath it.
+  </p>
+
+  <div class="hero-system reveal" style="animation-delay: 0.4s">
+    <div class="hero-attribution">
+      <span class="label">§ Bridgify</span>
+    </div>
+    <div class="hero-foot">
+      <div>
+        <span class="label-soft">§ 01</span>
+        <div class="value">Asset-Level<br/><em>Transparency.</em></div>
+      </div>
+      <div>
+        <span class="label-soft">§ 02</span>
+        <div class="value">Servicing<br/><em>Infrastructure.</em></div>
+      </div>
+      <div>
+        <span class="label-soft">§ 03</span>
+        <div class="value">Forward-Looking<br/><em>Risk Intelligence.</em></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule-h" />
+
+<!-- ============================================================ -->
+<!--                  CHAPTER I — THE GROWTH                       -->
+<!-- ============================================================ -->
+<section class="page chapter-scale">
+  <div class="chapter-break">
+    <div class="meta">
+      <span class="dash"></span>
+      <span class="label">§ Chapter I</span>
+    </div>
+    <h3 class="anchor">Scale.</h3>
+  </div>
+
+  <h2 class="sec-h size-xl">
+    For two decades, private credit
+    <span class="it">rewrote the architecture of finance.</span>
+  </h2>
+
+  <!-- Growth chart -->
+  <div class="growth-wrap">
+    <div class="growth-head">
+      <div>
+        <span class="label-soft">§ Figure I · 01</span>
+        <h3 style="margin-top: 8px;">Global Private Credit AUM <em>— a two-decade trajectory</em></h3>
+      </div>
+      <span class="label" style="color: var(--navy-fade);">Preqin · S&amp;P Global</span>
+    </div>
+
+    <svg viewBox="0 0 1000 380" style="width: 100%; height: auto; display: block;" xmlns="http://www.w3.org/2000/svg">
+      <!-- gridlines -->
+      <g stroke="rgba(21,35,61,0.10)" stroke-width="1">
+        <line x1="60" y1="60" x2="980" y2="60"/>
+        <line x1="60" y1="140" x2="980" y2="140"/>
+        <line x1="60" y1="220" x2="980" y2="220"/>
+        <line x1="60" y1="300" x2="980" y2="300"/>
+      </g>
+
+      <!-- y axis labels -->
+      <g font-family="JetBrains Mono" font-size="10" fill="#4a5a78" letter-spacing="2">
+        <text x="48" y="64" text-anchor="end">$3.0T</text>
+        <text x="48" y="144" text-anchor="end">$2.0T</text>
+        <text x="48" y="224" text-anchor="end">$1.0T</text>
+        <text x="48" y="304" text-anchor="end">$0</text>
+      </g>
+
+      <!-- forecast band (2024 → 2030) -->
+      <rect x="660" y="40" width="280" height="260" fill="#b08846" fill-opacity="0.04"/>
+      <line x1="660" y1="40" x2="660" y2="300" stroke="rgba(176,136,70,0.35)" stroke-width="0.8" stroke-dasharray="3 3"/>
+      <text x="668" y="54" font-family="JetBrains Mono" font-size="9" fill="#b08846" letter-spacing="2.5">FORECAST</text>
+
+      <!-- area fill (historical + forecast) -->
+      <path d="M 80,276 L 200,268 L 320,252 L 440,228 L 560,180 L 660,156 L 800,116 L 920,60 L 920,300 L 80,300 Z"
+            fill="#15233d" fill-opacity="0.08" stroke="none"/>
+
+      <!-- historical line (solid, 2010 → 2024) -->
+      <path d="M 80,276 L 200,268 L 320,252 L 440,228 L 560,180 L 660,156"
+            fill="none" stroke="#15233d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+      <!-- forecast line (dashed, 2024 → 2030) -->
+      <path d="M 660,156 L 800,116 L 920,60"
+            fill="none" stroke="#15233d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 4"/>
+
+      <!-- data points -->
+      <g>
+        <circle cx="80"  cy="276" r="3.2" fill="#15233d"/>
+        <circle cx="200" cy="268" r="3.2" fill="#15233d"/>
+        <circle cx="320" cy="252" r="3.2" fill="#15233d"/>
+        <circle cx="440" cy="228" r="3.2" fill="#15233d"/>
+        <circle cx="560" cy="180" r="3.2" fill="#15233d"/>
+        <circle cx="660" cy="156" r="4"   fill="#15233d"/>
+        <circle cx="800" cy="116" r="4.5" fill="#b08846"/>
+        <circle cx="800" cy="116" r="9"   fill="none" stroke="#b08846" stroke-opacity="0.4" stroke-width="1.2"/>
+        <circle cx="920" cy="60"  r="4.5" fill="#b08846"/>
+        <circle cx="920" cy="60"  r="9"   fill="none" stroke="#b08846" stroke-opacity="0.4" stroke-width="1.2"/>
+      </g>
+
+      <!-- annotation values above points -->
+      <g font-family="Cormorant Garamond" font-size="13" fill="#15233d" font-style="italic">
+        <text x="80"  y="266" text-anchor="middle">$0.3T</text>
+        <text x="320" y="242" text-anchor="middle">$0.6T</text>
+        <text x="560" y="170" text-anchor="middle">$1.5T</text>
+        <text x="660" y="146" text-anchor="middle">$1.8T</text>
+        <text x="800" y="106" text-anchor="middle" fill="#b08846" font-weight="600">$2.3T</text>
+        <text x="920" y="48"  text-anchor="end"    fill="#b08846" font-weight="600">$3.0T</text>
+      </g>
+
+      <!-- x axis labels -->
+      <g font-family="JetBrains Mono" font-size="11" fill="#15233d" letter-spacing="2">
+        <text x="80"  y="328" text-anchor="middle">2010</text>
+        <text x="200" y="328" text-anchor="middle">2013</text>
+        <text x="320" y="328" text-anchor="middle">2016</text>
+        <text x="440" y="328" text-anchor="middle">2019</text>
+        <text x="560" y="328" text-anchor="middle">2022</text>
+        <text x="660" y="328" text-anchor="middle">2024</text>
+        <text x="800" y="328" text-anchor="middle" fill="#b08846" font-weight="600">2026E</text>
+        <text x="920" y="328" text-anchor="middle" fill="#b08846" font-weight="600">2030F</text>
+      </g>
+
+      <!-- baseline -->
+      <line x1="60" y1="300" x2="980" y2="300" stroke="rgba(21,35,61,0.32)" stroke-width="1"/>
+
+      <!-- source line -->
+      <text x="60" y="362" font-family="JetBrains Mono" font-size="9.5" fill="#4a5a78" letter-spacing="1.5">
+        Source: Preqin Global Private Debt; S&amp;P Global Market Intelligence; IMF Global Financial Stability Report. Figures rounded. 2026E and 2030F reflect latest available estimates.
+      </text>
+    </svg>
+
+    <div class="growth-foot">
+      <div class="stat">
+        <span class="label-soft">§ Growth</span>
+        <span class="num">~280%</span>
+        <span class="desc">2016 — 2026E<br/><em style="color: var(--navy-fade); font-size: 11px; font-family: var(--mono); letter-spacing: 0.1em;">Source: Preqin</em></span>
+      </div>
+      <div class="stat">
+        <span class="label-soft">§ 2030F</span>
+        <span class="num"><em>~$3.0T</em></span>
+        <span class="desc">Forecast global AUM<br/><em style="color: var(--navy-fade); font-size: 11px; font-family: var(--mono); letter-spacing: 0.1em;">Source: Preqin / S&amp;P Global</em></span>
+      </div>
+      <div class="stat">
+        <span class="label-soft">§ Scale</span>
+        <span class="num">~⅓</span>
+        <span class="desc">Of US leveraged finance (HY + leveraged loans + private credit)<br/><em style="color: var(--navy-fade); font-size: 11px; font-family: var(--mono); letter-spacing: 0.1em;">Source: IMF GFSR · S&amp;P Global, 2024</em></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!--          CHAPTER II — THE CRACKS / NEWSPAPER COLLAGE         -->
+<!-- ============================================================ -->
+<section class="newsroom">
+  <div class="page">
+    <div class="chapter-break">
+      <div class="meta">
+        <span class="dash"></span>
+        <span class="label">§ Chapter II</span>
+      </div>
+      <h3 class="anchor">Pressure.</h3>
+    </div>
+
+    <h2 class="sec-h size-xl">
+      When the cycle turns,
+      <span class="it">weak infrastructure becomes visible.</span>
+    </h2>
+
+    <!-- Newspaper collage -->
+    <div class="collage">
+      <article class="clip clip-1">
+        <div class="src"><span>§ Collateral Verification</span><span>2026</span></div>
+        <h4>Fake Invoices Exposed a <em>$400M</em> Private Credit Loan</h4>
+        <p>HPS — shortly after its acquisition by BlackRock — reportedly wrote down a $400 million loan tied to alleged fake invoices and spoofed email domains, a warning that <span class="risk-highlight">collateral verification</span> and <span class="risk-highlight">fraud risk</span> are now core private credit controls.</p>
+        <div class="source">Source: Wall Street Journal, 2026</div>
+      </article>
+
+      <article class="clip clip-2">
+        <div class="src"><span>§ Asset Opacity</span><span>2026</span></div>
+        <h4>A <em>£2.6B</em> Lender Collapse Put Non-Bank Credit Under the Lens</h4>
+        <p>Market Financial Solutions collapsed with roughly £2.6 billion in outstanding borrowing; administrators reportedly alleged fund diversion, duplicate or non-existent loans, and gaps between reported lending and underlying mortgage assets — exposing the cost of <span class="risk-highlight">asset opacity</span> and weak <span class="risk-highlight">loan verification</span>.</p>
+        <div class="source">Source: Financial Times, 2026</div>
+      </article>
+
+      <article class="clip clip-3">
+        <div class="src"><span>§ Asset-Backed Stress</span><span>2025</span></div>
+        <h4>Subprime Auto Stress <em>Hit the ABS Market</em></h4>
+        <p>Tricolor Holdings filed for bankruptcy amid alleged fraud and rising delinquencies, creating stress across subprime auto finance and asset-backed credit investors — a reminder that <span class="risk-highlight">collateral performance</span> can deteriorate faster than quarterly reporting cycles reveal, with broader <span class="risk-highlight">asset-backed stress</span> following.</p>
+        <div class="source">Source: Bloomberg, 2025</div>
+      </article>
+
+      <article class="clip clip-4">
+        <div class="src"><span>§ Redemption Pressure</span><span>2026</span></div>
+        <h4>Redemption Requests Tested <em>Semi-Liquid</em> Private Credit</h4>
+        <p>Investors reportedly submitted significant redemption requests across Blue Owl private credit vehicles, leading to redemption caps and renewed focus on <span class="risk-highlight">redemption pressure</span>, <span class="risk-highlight">liquidity mismatch</span>, and the reporting transparency required to maintain investor confidence.</p>
+        <div class="source">Source: Bloomberg · Wall Street Journal, 2026</div>
+      </article>
+
+      <article class="clip clip-5">
+        <div class="src"><span>§ Default Cycle</span><span>Jan 2026</span></div>
+        <h4>US Private Credit Defaults Reached a <em>New High</em></h4>
+        <p>Fitch's US Private Credit Default Rate reportedly rose to 5.8% for the trailing twelve months ending January 2026 — its highest level since the series began, and evidence that <span class="risk-highlight">credit deterioration</span> and the <span class="risk-highlight">default cycle</span> now require more active risk monitoring.</p>
+        <div class="source">Source: Fitch Ratings, 2026</div>
+      </article>
+
+      <article class="clip clip-6">
+        <div class="src"><span>§ Exit Constraints</span><span>2026</span></div>
+        <h4>Major Private Credit Funds <em>Limited Withdrawals</em></h4>
+        <p>Ares and Apollo reportedly limited withdrawals from private credit funds as redemption activity intensified, reinforcing how <span class="risk-highlight">exit constraints</span> and <span class="risk-highlight">liquidity pressure</span> can move quickly from fund structure to investor confidence.</p>
+        <div class="source">Source: Bloomberg, 2026</div>
+      </article>
+    </div>
+
+    <!-- Maturity thesis — narrative bridge between events and operating thesis -->
+    <p class="maturity-thesis">
+      Private credit is not in crisis. It is entering <em>maturity.</em>
+      And maturity requires <em>infrastructure.</em>
+    </p>
+
+    <!-- Pivot box -->
+    <div class="pivot">
+      <div class="pivot-col old">
+        <span class="stage">§ The Old Operating Thesis</span>
+        <h3>Deploy capital.<br/><em>Harvest yield.</em></h3>
+        <p>
+          Risk in private credit is not only borrower default. It can begin
+          with sector disruption, move through valuation, affect liquidity,
+          and ultimately pressure investor confidence.
+        </p>
+      </div>
+      <div class="pivot-divider"></div>
+      <div class="pivot-col">
+        <span class="stage">§ The New Operating Thesis</span>
+        <h3>See risk earlier.<br/>Operate with <em>discipline.</em></h3>
+        <p>
+          As private credit enters maturity, performance will depend less on
+          deployment velocity and more on discipline — the ability to see risk
+          earlier, evidence exposures at the asset level, reconcile cash, and
+          maintain investor confidence through the cycle.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!--   CHAPTER III — ORIGIN                                         -->
+<!-- ============================================================ -->
+<section class="origin">
+  <div class="page">
+    <div class="chapter-break">
+      <div class="meta">
+        <span class="dash"></span>
+        <span class="label">§ Chapter III</span>
+      </div>
+      <div class="origin-anchor-row">
+        <h3 class="anchor">Origin.</h3>
+        <svg class="chapter-logo" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="blGradOrigin" x1="6.12756" y1="26.9655" x2="28.4932" y2="2.65555" gradientUnits="userSpaceOnUse">
+              <stop offset="0.2453" stop-color="#FF5100"/>
+              <stop offset="1" stop-color="#FF5100" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <path d="M2.33487 17.8572C8.98779 16.3677 11.3585 7.93188 18.0016 7.93188C24.6415 7.93188 27.0122 16.3677 33.6651 17.8572C34.4402 18.0273 35.2119 18.0979 35.9805 18.1236C35.9837 17.9952 36 17.8732 36 17.7448C36 7.94472 27.9403 0 18.0016 0C8.05645 0 0 7.94472 0 17.7448C0 17.8732 0.0162839 17.9952 0.0195404 18.1236C0.791318 18.1011 1.5631 18.0305 2.33487 17.8572Z" fill="#FFB71B"/>
+          <path d="M30.5125 21.982C27.7185 20.2069 26.1912 17.427 24.3773 14.9617C22.8989 12.9587 21.2316 9.47266 18.0012 9.47266C14.7676 9.47266 13.1003 12.9587 11.6218 14.9617C9.80801 17.427 8.28074 20.2069 5.48345 21.982C4.07666 22.8744 2.53311 23.4489 0.9114 23.8181C3.28209 30.8897 10.0294 36 17.998 36C25.9665 36 32.7138 30.8897 35.0813 23.8181C33.4661 23.4489 31.9193 22.8744 30.5125 21.982Z" fill="#214DE8"/>
+          <path d="M2.33487 17.8572C8.98779 16.3677 11.3585 7.93188 18.0016 7.93188C24.6415 7.93188 27.0122 16.3677 33.6651 17.8572C34.4402 18.0273 35.2119 18.0979 35.9805 18.1236C35.9837 17.9952 36 17.8732 36 17.7448C36 7.94472 27.9403 0 18.0016 0C8.05645 0 0 7.94472 0 17.7448C0 17.8732 0.0162839 17.9952 0.0195404 18.1236C0.791318 18.1011 1.5631 18.0305 2.33487 17.8572Z" fill="url(#blGradOrigin)"/>
+        </svg>
+      </div>
+    </div>
+
+    <h2 class="sec-h size-lg" style="max-width: 1040px;">
+      Bridgify was built in complex credit —
+      <span class="it">built to make it standard infrastructure.</span>
+    </h2>
+
+    <div class="origin-single">
+      <aside class="intro-stats">
+        <span class="label-soft">§ The Track Record</span>
+        <h4>Bridgify began inside litigation finance — a complex specialty finance vertical where <span class="risk-highlight">asset-level discipline</span> is mandatory.</h4>
+
+        <div class="istat">
+          <span class="ibig"><em>$1.5B+</em></span>
+          <span class="idesc">Client-managed litigation finance AUM supported across the Bridge Legal ecosystem.</span>
+        </div>
+        <div class="istat">
+          <span class="ibig">Thousands</span>
+          <span class="idesc">Underlying matters with distinct documents, cash flows, timelines, obligations, and recovery dynamics.</span>
+        </div>
+        <div class="istat">
+          <span class="ibig">One Layer</span>
+          <span class="idesc">A single operating layer for asset-level transparency, servicing rigor, source-linked evidence, and forward-looking risk intelligence.</span>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<hr class="rule-h" />
+
+<!-- ============================================================ -->
+<!--             CHAPTER V — INFRASTRUCTURE                        -->
+<!-- ============================================================ -->
+<section class="layers page" style="padding-bottom: 0;">
+  <div class="chapter-break">
+    <div class="meta">
+      <span class="dash"></span>
+      <span class="label">§ Chapter V</span>
+    </div>
+    <h3 class="anchor">Infrastructure.</h3>
+  </div>
+
+  <h2 class="sec-h size-lg" style="margin-bottom: 0;">
+    One operating layer — built across
+    <span class="it">the full life of the loan.</span>
+  </h2>
+</section>
+
+<!-- ============================================================ -->
+<!--   § 01 — EXPOSURE INTELLIGENCE                                 -->
+<!-- ============================================================ -->
+<section class="spread spread-first">
+  <div class="page">
+    <div class="spread-inner">
+      <div class="spread-left">
+        <span class="snum">§ 01</span>
+        <span class="stag">Visibility</span>
+        <h3>Exposure<br/><em>Intelligence.</em></h3>
+        <p class="sdeck">
+          Asset-level visibility across collateral, covenants, concentrations,
+          and portfolio exposures — beyond fund summaries, into the underlying.
+        </p>
+        <a class="spread-cta" href="#contact">See the assets behind the exposure →</a>
+      </div>
+
+      <div class="spread-features">
+        <div class="sfeature">
+          <span class="sf-num">i.</span>
+          <div>
+            <div class="sf-name">Collateral &amp; Asset-Level <em>Transparency</em></div>
+            <div class="sf-desc">Look through each exposure to the underlying collateral, asset pools, eligibility criteria, concentrations, and performance drivers.</div>
+          </div>
+        </div>
+        <div class="sfeature">
+          <span class="sf-num">ii.</span>
+          <div>
+            <div class="sf-name">Portfolio Monitoring &amp; <em>Analytics</em></div>
+            <div class="sf-desc">Track exposure, asset quality, cash flow trends, covenant status, and risk migration across complex credit portfolios.</div>
+          </div>
+        </div>
+        <div class="sfeature">
+          <span class="sf-num">iii.</span>
+          <div>
+            <div class="sf-name">Covenant &amp; Obligation <em>Intelligence</em></div>
+            <div class="sf-desc">Convert credit documents into monitored covenants, obligations, reporting requirements, compliance calendars, and source-linked evidence.</div>
+          </div>
+        </div>
+        <div class="sfeature">
+          <span class="sf-num">iv.</span>
+          <div>
+            <div class="sf-name">On-Demand <em>Diligence</em></div>
+            <div class="sf-desc">Support portfolio screening, collateral review, and asset-level underwriting for new credit opportunities.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!--   § 02 — SERVICING INFRASTRUCTURE                              -->
+<!-- ============================================================ -->
+<section class="spread alt">
+  <div class="page">
+    <div class="spread-inner">
+      <div class="spread-left">
+        <span class="snum">§ 02</span>
+        <span class="stag">Operations</span>
+        <h3>Servicing<br/><em>Infrastructure.</em></h3>
+        <p class="sdeck">
+          The operational backbone for loan administration, cash flow
+          reconciliation, and institutional investor reporting.
+        </p>
+        <a class="spread-cta" href="#contact">Control the servicing workflow →</a>
+      </div>
+
+      <div class="spread-features">
+        <div class="sfeature">
+          <span class="sf-num">v.</span>
+          <div>
+            <div class="sf-name">Loan <em>Administration</em></div>
+            <div class="sf-desc">Centralize loan terms, borrower records, facility structures, payment schedules, fees, amendments, maturities, and lifecycle events.</div>
+          </div>
+        </div>
+        <div class="sfeature">
+          <span class="sf-num">vi.</span>
+          <div>
+            <div class="sf-name">Cash Flow <em>Reconciliation</em></div>
+            <div class="sf-desc">Reconcile expected and actual cash flows across loans, servicers, bank records, waterfalls, fund records, and investor distributions.</div>
+          </div>
+        </div>
+        <div class="sfeature">
+          <span class="sf-num">vii.</span>
+          <div>
+            <div class="sf-name">Institutional Investor <em>Reporting</em></div>
+            <div class="sf-desc">Generate reporting packages with asset-level transparency, performance metrics, cash flow detail, risk commentary, and supporting schedules.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!--   § 03 — RISK & ANALYTICS                                      -->
+<!-- ============================================================ -->
+<section class="spread">
+  <div class="page">
+    <div class="spread-inner">
+      <div class="spread-left">
+        <span class="snum">§ 03</span>
+        <span class="stag">Foresight</span>
+        <h3>Risk &amp;<br/><em>Analytics.</em></h3>
+        <p class="sdeck">
+          Forward-looking analytics for credit risk, liquidity, stress
+          scenarios, and portfolio decision-making.
+        </p>
+        <a class="spread-cta" href="#contact">Identify risk before performance →</a>
+      </div>
+
+      <div class="spread-features">
+        <div class="sfeature">
+          <span class="sf-num">viii.</span>
+          <div>
+            <div class="sf-name">Scenario Analysis &amp; <em>Stress Testing</em></div>
+            <div class="sf-desc">Model downside risk across defaults, recoveries, rates, liquidity, collateral performance, covenant breaches, and cash flow timing.</div>
+          </div>
+        </div>
+        <div class="sfeature">
+          <span class="sf-num">ix.</span>
+          <div>
+            <div class="sf-name">AI Credit <em>Intelligence</em></div>
+            <div class="sf-desc">Use source-grounded AI to accelerate credit analysis, exception investigation, covenant review, variance explanation, and reporting workflows.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!--             CHAPTER VI — DIFFERENTIATION                       -->
+<!-- ============================================================ -->
+<section class="differentiation">
+  <div class="page">
+    <div class="chapter-break">
+      <div class="meta">
+        <span class="dash"></span>
+        <span class="label">§ Chapter VI</span>
+      </div>
+      <h3 class="anchor">Differentiation.</h3>
+    </div>
+
+    <div class="diff-thesis">
+      <h2>Bridgify begins with <em>the&nbsp;asset.</em></h2>
+    </div>
+
+    <div class="diff-grid">
+      <div class="diff-tile">
+        <span class="dlabel">§ I</span>
+        <h4>Built from <em>complex specialty finance.</em></h4>
+        <p>Not generic workflow software. Bridgify emerged where every exposure carries its own documents, cash flows, and recovery dynamics.</p>
+      </div>
+      <div class="diff-tile">
+        <span class="dlabel">§ II</span>
+        <h4>Asset-level first, <em>not fund-level first.</em></h4>
+        <p>The platform models the underlying asset, then aggregates upward — rather than starting at the fund and approximating downward.</p>
+      </div>
+      <div class="diff-tile">
+        <span class="dlabel">§ III</span>
+        <h4>Exposure, servicing, and risk — <em>connected.</em></h4>
+        <p>One operating layer linking what is owned, how it is serviced, and how it might perform — instead of three disconnected systems.</p>
+      </div>
+      <div class="diff-tile">
+        <span class="dlabel">§ IV</span>
+        <h4>Designed for <em>evidence.</em></h4>
+        <p>Source-linked documents, monitored obligations, reconciled cash flows, and investor-ready reporting that can be defended at the underlying level.</p>
+      </div>
+      <div class="diff-tile">
+        <span class="dlabel">§ V</span>
+        <h4>AI as <em>credit intelligence.</em></h4>
+        <p>Embedded source-grounded AI for credit analysis, exception review, and reporting workflows — not a generic chat wrapper over a database.</p>
+      </div>
+      <div class="diff-tile">
+        <span class="dlabel">§ VI</span>
+        <h4>Customizable features <em>and services.</em></h4>
+        <p>Configurable workflows, specialized asset-class support, custom reporting, and service-backed implementation for complex private credit and specialty finance portfolios.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!--                    AUDIENCE STRIP                             -->
+<!-- ============================================================ -->
+<section class="audience">
+  <div class="page">
+    <div style="display: flex; justify-content: space-between; align-items: baseline;">
+      <h3 style="font-family: var(--serif); font-weight: 500; font-size: 30px; color: var(--navy);">
+        Built for <em style="font-weight: 400;">the institutions reshaping private credit.</em>
+      </h3>
+      <span class="label" style="color: var(--navy-fade);">§ Audience</span>
+    </div>
+
+    <div class="audience-grid">
+      <div class="aud-tile">
+        <span class="alabel">§ 01</span>
+        <h5>Private Credit<br/><em>Managers.</em></h5>
+      </div>
+      <div class="aud-tile">
+        <span class="alabel">§ 02</span>
+        <h5>Specialty Finance<br/><em>Lenders.</em></h5>
+      </div>
+      <div class="aud-tile">
+        <span class="alabel">§ 03</span>
+        <h5>Asset-Backed<br/><em>Platforms.</em></h5>
+      </div>
+      <div class="aud-tile">
+        <span class="alabel">§ 04</span>
+        <h5>Servicers &amp;<br/><em>Administrators.</em></h5>
+      </div>
+      <div class="aud-tile">
+        <span class="alabel">§ 05</span>
+        <h5>Institutional<br/><em>Investors.</em></h5>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!--                       CLOSING / CTA                           -->
+<!-- ============================================================ -->
+<section class="closing">
+  <div class="page">
+    <div class="chapter-break">
+      <div class="meta">
+        <span class="dash"></span>
+        <span class="label">§ The Closing</span>
+      </div>
+      <h3 class="anchor">Bridgify.</h3>
+    </div>
+
+    <h2>Makes private credit <span class="it inline-it">more transparent.</span></h2>
+
+    <div class="closing-statements">
+      <div class="cstate">
+        <span class="label-soft">§ I</span>
+        <p>See through the collateral.</p>
+      </div>
+      <div class="cstate">
+        <span class="label-soft">§ II</span>
+        <p>Control the servicing.</p>
+      </div>
+      <div class="cstate">
+        <span class="label-soft">§ III</span>
+        <p>Reconcile the cash.</p>
+      </div>
+      <div class="cstate">
+        <span class="label-soft">§ IV</span>
+        <p>Report with evidence.</p>
+      </div>
+      <div class="cstate">
+        <span class="label-soft">§ V</span>
+        <p>Identify risk before performance.</p>
+      </div>
+    </div>
+
+    <div class="cta-final">
+      <p class="lead">
+        Bridgify is built for the institutions that intend to operate
+        private credit with <em>discipline, evidence, and asset-level
+        transparency.</em>
+      </p>
+      <a class="cta-btn" href="mailto:hello@bridgelegal.com">Request a Briefing →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!--                MARKET DATA & SOURCE NOTES                     -->
+<!-- ============================================================ -->
+<section class="source-notes">
+  <div class="page">
+    <span class="label">§ Market Data &amp; Source Notes</span>
+    <h6>How this page is <em>grounded.</em></h6>
+
+    <div class="source-notes-grid">
+      <div class="col">
+        <span class="clabel">§ Chart Data — Global Private Credit AUM</span>
+        <p>
+          Figure I · 01 uses a rounded series of global private credit assets
+          under management drawn from <strong>Preqin's Global Private Debt</strong>
+          data and forecasts, with supporting analysis from <strong>S&amp;P Global
+          Market Intelligence</strong> and the <strong>IMF Global Financial
+          Stability Report</strong>. The ~280% growth figure references the
+          implied 2016 → 2026E expansion. The ~⅓ market-share figure refers
+          to private credit's approximate share of US leveraged finance
+          (defined as high-yield bonds + leveraged loans + private credit
+          combined), per IMF GFSR and S&amp;P Global analysis. 2026E and 2030F
+          figures reflect the latest available estimates and may be revised in
+          subsequent Preqin publications.
+        </p>
+      </div>
+
+      <div class="col">
+        <span class="clabel">§ Chapter II — Events &amp; Sources</span>
+        <p>
+          Chapter II references publicly reported events covered by the
+          <strong>Wall Street Journal</strong>, <strong>Financial Times</strong>,
+          and <strong>Bloomberg</strong>, alongside default-cycle data from
+          <strong>Fitch Ratings</strong>. References to specific institutions —
+          including BlackRock / HPS, Market Financial Solutions, Tricolor
+          Holdings, Blue Owl, Ares, and Apollo — reflect public reporting at
+          the time of publication and are illustrative of broader operating
+          themes. Bridgify makes no representation about specific firms beyond
+          the public reporting cited.
+        </p>
+      </div>
+    </div>
+
+    <p class="disclaimer">
+      All figures rounded. Forward-looking estimates reflect third-party forecasts and are not predictions of Bridgify or Bridge Legal. Bridgify is an infrastructure platform; it does not manage assets, raise capital, or provide investment advice.
+    </p>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<!--                        FOOTER                                 -->
+<!-- ============================================================ -->
+<footer class="footer">
+  <div class="page footer-inner">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 36 36" xmlns="http://www.w3.org/2000/svg" style="width: 22px; height: 22px;">
+        <defs>
+          <linearGradient id="blGradFooter" x1="6.12756" y1="26.9655" x2="28.4932" y2="2.65555" gradientUnits="userSpaceOnUse">
+            <stop offset="0.2453" stop-color="#FF5100"/>
+            <stop offset="1" stop-color="#FF5100" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <path d="M2.33487 17.8572C8.98779 16.3677 11.3585 7.93188 18.0016 7.93188C24.6415 7.93188 27.0122 16.3677 33.6651 17.8572C34.4402 18.0273 35.2119 18.0979 35.9805 18.1236C35.9837 17.9952 36 17.8732 36 17.7448C36 7.94472 27.9403 0 18.0016 0C8.05645 0 0 7.94472 0 17.7448C0 17.8732 0.0162839 17.9952 0.0195404 18.1236C0.791318 18.1011 1.5631 18.0305 2.33487 17.8572Z" fill="#FFB71B"/>
+        <path d="M30.5125 21.982C27.7185 20.2069 26.1912 17.427 24.3773 14.9617C22.8989 12.9587 21.2316 9.47266 18.0012 9.47266C14.7676 9.47266 13.1003 12.9587 11.6218 14.9617C9.80801 17.427 8.28074 20.2069 5.48345 21.982C4.07666 22.8744 2.53311 23.4489 0.9114 23.8181C3.28209 30.8897 10.0294 36 17.998 36C25.9665 36 32.7138 30.8897 35.0813 23.8181C33.4661 23.4489 31.9193 22.8744 30.5125 21.982Z" fill="#214DE8"/>
+        <path d="M2.33487 17.8572C8.98779 16.3677 11.3585 7.93188 18.0016 7.93188C24.6415 7.93188 27.0122 16.3677 33.6651 17.8572C34.4402 18.0273 35.2119 18.0979 35.9805 18.1236C35.9837 17.9952 36 17.8732 36 17.7448C36 7.94472 27.9403 0 18.0016 0C8.05645 0 0 7.94472 0 17.7448C0 17.8732 0.0162839 17.9952 0.0195404 18.1236C0.791318 18.1011 1.5631 18.0305 2.33487 17.8572Z" fill="url(#blGradFooter)"/>
+        <path d="M31 3.01267V3.00181C31 1.91584 31.8852 1 33 1C34.1257 1 35 1.90136 35 2.98733V3.00181C35 4.08778 34.1148 5 33 5C31.8743 5 31 4.09502 31 3.01267ZM34.7741 3.00181V2.98733C34.7741 2.01719 34.0164 1.22081 33.0036 1.22081C32.0018 1.22081 31.2332 2.03167 31.2332 3.00181V3.01267C31.2332 3.98643 31.9909 4.78281 33.0036 4.78281C34.0055 4.77919 34.7741 3.97195 34.7741 3.00181ZM32.2204 1.94842H33.1384C33.5902 1.94842 33.9217 2.16561 33.9217 2.58914C33.9217 2.91855 33.725 3.12489 33.4517 3.20452L33.9909 3.97195H33.5209L33.0364 3.2733H32.6102V3.97195H32.2204V1.94842ZM33.1056 2.95475C33.3679 2.95475 33.5209 2.81719 33.5209 2.62534C33.5209 2.40814 33.3716 2.29231 33.1056 2.29231H32.6102V2.95475H33.1056Z" fill="#FFFFFF"/>
+      </svg>
+      <span class="brand-name">Bridgify <em>— by Bridge Legal</em></span>
+    </div>
+    <div style="text-align: right;">
+      <div>W &nbsp;BRIDGELEGAL.COM</div>
+      <div style="margin-top: 4px;">T &nbsp;1 (888) 649-8890</div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
